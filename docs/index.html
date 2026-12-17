@@ -5802,7 +5802,7 @@ function kidTodayHTML() {
 /* ---------- Play tab ---------- */
 function kidPlayHTML() {
  const due = dueItems(), learned = Object.keys(S.srs).length;
- const games = [["palsPop", "🫧", "Letter Pop", "অক্ষরের বুদবুদ"], ["palsTownGo", "🏘️", "Word Town", "শব্দের শহর"], ["huntOpen", "🎨", "Colour Hunt", "রং খুঁজো"], ["songOpen", "🎵", "Letter Songs", "অক্ষরের গান"]];
+ const games = [["kidPop", "🫧", "Letter Pop", "অক্ষরের বুদবুদ"], ["palsTownGo", "🏘️", "Word Town", "শব্দের শহর"], ["huntOpen", "🎨", "Colour Hunt", "রং খুঁজো"], ["songOpen", "🎵", "Letter Songs", "অক্ষরের গান"]];
  return `<div class="kp-head">${tiaHTML(TIA.play, "কী খেলবে আজ?")}</div>
   <div class="kp-games">${games.map(([a, em, n, bn], i) => `<button class="kp-game g${i}" data-act="${a}"><span class="kp-em">${em}</span><b>${n}</b><span class="bn">${bn}</span></button>`).join("")}</div>
   <h3 class="kp-h">Picture cards <span class="bn">ছবির কার্ড</span></h3>
@@ -6008,6 +6008,7 @@ const KIDS_ACT = {
  giftClose() { layer(""); render(); },
  kidPath() { const p = document.getElementById("kid-path"); if (p) p.scrollIntoView({ behavior: "smooth", block: "start" }); },
  palsTownGo() { ACT.palsOpen(); setTimeout(() => ACT.palsTown(), 60); },
+ kidPop() { ACT.palsOpen(); setTimeout(() => ACT.palsPop(), 60); },
  kidReadWords() { ACT.palsOpen(); setTimeout(() => ACT.palsRead(), 60); },
  parentGate(el) { const to = el.dataset.then || "me"; parentGate(() => { APP.tab = to; APP.story = null; render(); window.scrollTo(0, 0); }); },
  pgKey(el) { const k = el.dataset.k; if (k === "⌫") PG.v = PG.v.slice(0, -1); else if (k === "OK") { if (+PG.v === PG.a * PG.b) { APP.parentOK = Date.now(); layer(""); const f = PG.then; PG.then = null; f && f(); return; } PG.v = ""; PG.msg = "Not quite. Try again."; } else if (PG.v.length < 3) PG.v += k; drawGate(); },
@@ -6365,7 +6366,7 @@ function TABS_FOR(){return isKid()?[["learn","Today",IC.sun],["practice","Play",
   :[["learn","Learn",IC.learn],...(warmAllowed()?[["warm","Warm-up",IC.warm]]:[]),["practice","Practice",IC.practice],["stories","Stories",IC.story],["me","Me",IC.me]];}
 
 let LASTKEY=null,LASTSUB=null;
-function viewKey(){if(CLOUD.avail()&&!CLOUD.user)return "login:"+LG.tab;if(APP.welcome)return "welcome";if(APP.onb)return "onb:"+(APP.onb.edit||"new");if(APP.picker)return "picker";if(L)return L.done?"L:done":"L";if(APP.busy)return "busy";if(APP.warm)return "warm:"+APP.warm.step;if(APP.story)return "story:"+APP.story;if(APP.song)return "song";if(APP.hunt)return "hunt";if(APP.pals)return "pals:"+APP.pals.scr+(APP.pals.scr==="home"?"":(APP.pals.c||"")+(APP.pals.pl||""));if(APP.book)return "book:"+APP.book.scr+(APP.book.id||"");if(APP.spell)return "spell:"+APP.spell.scr;if(APP.cards)return "cards";if(APP.chat)return "chat";return "tab:"+APP.tab;}
+function viewKey(){if(CLOUD.avail()&&!CLOUD.user&&!UI.get("guest"))return "login:"+LG.tab;if(APP.welcome)return "welcome";if(APP.onb)return "onb:"+(APP.onb.edit||"new");if(APP.picker)return "picker";if(L)return L.done?"L:done":"L";if(APP.busy)return "busy";if(APP.warm)return "warm:"+APP.warm.step;if(APP.story)return "story:"+APP.story;if(APP.song)return "song";if(APP.hunt)return "hunt";if(APP.pals)return "pals:"+APP.pals.scr+(APP.pals.scr==="home"?"":(APP.pals.c||"")+(APP.pals.pl||""));if(APP.book)return "book:"+APP.book.scr+(APP.book.id||"");if(APP.spell)return "spell:"+APP.spell.scr;if(APP.cards)return "cards";if(APP.chat)return "chat";return "tab:"+APP.tab;}
 function subKey(){if(APP.pals)return "p"+APP.pals.k;if(APP.book)return "b"+APP.book.k+":"+(APP.book.ri||0);if(APP.spell)return "s"+APP.spell.k+":"+(APP.spell.i||0);if(APP.onb)return "o"+APP.onb.step;if(L&&!L.done)return L.cheer?"cheer":"ex"+L.i;if(APP.warm)return "w"+APP.warm.ex+":"+APP.warm.tw+":"+(APP.warm.noPen?1:0);if(APP.cards)return "c"+APP.cards.unit;if(!L&&!APP.busy&&!APP.story&&!APP.chat&&APP.tab==="learn")return "t:"+APP.track;return "";}
 function renderNav(instant){
   const t=$("#tabs"),tabs=TABS_FOR(),sig=tabs.map(x=>x[0]).join();

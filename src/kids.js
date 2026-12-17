@@ -80,7 +80,7 @@ function kidTodayHTML() {
 /* ---------- Play tab ---------- */
 function kidPlayHTML() {
  const due = dueItems(), learned = Object.keys(S.srs).length;
- const games = [["palsPop", "🫧", "Letter Pop", "অক্ষরের বুদবুদ"], ["palsTownGo", "🏘️", "Word Town", "শব্দের শহর"], ["huntOpen", "🎨", "Colour Hunt", "রং খুঁজো"], ["songOpen", "🎵", "Letter Songs", "অক্ষরের গান"]];
+ const games = [["kidPop", "🫧", "Letter Pop", "অক্ষরের বুদবুদ"], ["palsTownGo", "🏘️", "Word Town", "শব্দের শহর"], ["huntOpen", "🎨", "Colour Hunt", "রং খুঁজো"], ["songOpen", "🎵", "Letter Songs", "অক্ষরের গান"]];
  return `<div class="kp-head">${tiaHTML(TIA.play, "কী খেলবে আজ?")}</div>
   <div class="kp-games">${games.map(([a, em, n, bn], i) => `<button class="kp-game g${i}" data-act="${a}"><span class="kp-em">${em}</span><b>${n}</b><span class="bn">${bn}</span></button>`).join("")}</div>
   <h3 class="kp-h">Picture cards <span class="bn">ছবির কার্ড</span></h3>
@@ -286,6 +286,7 @@ const KIDS_ACT = {
  giftClose() { layer(""); render(); },
  kidPath() { const p = document.getElementById("kid-path"); if (p) p.scrollIntoView({ behavior: "smooth", block: "start" }); },
  palsTownGo() { ACT.palsOpen(); setTimeout(() => ACT.palsTown(), 60); },
+ kidPop() { ACT.palsOpen(); setTimeout(() => ACT.palsPop(), 60); },
  kidReadWords() { ACT.palsOpen(); setTimeout(() => ACT.palsRead(), 60); },
  parentGate(el) { const to = el.dataset.then || "me"; parentGate(() => { APP.tab = to; APP.story = null; render(); window.scrollTo(0, 0); }); },
  pgKey(el) { const k = el.dataset.k; if (k === "⌫") PG.v = PG.v.slice(0, -1); else if (k === "OK") { if (+PG.v === PG.a * PG.b) { APP.parentOK = Date.now(); layer(""); const f = PG.then; PG.then = null; f && f(); return; } PG.v = ""; PG.msg = "Not quite. Try again."; } else if (PG.v.length < 3) PG.v += k; drawGate(); },
