@@ -294,7 +294,7 @@ function finishSession(){
   addXP(xp);
   if(L.kind==="lesson"){S.done[L.key]={at:today(),acc:L.t?Math.round(L.c/L.t*100):null};day().lessons++;}else day().practice++;
   if(Object.keys(L.mistakes).length===0&&L.kind==="lesson")S.perfect=(S.perfect||0)+1;
-  if(L.items[0]?.track==="kids"&&L.kind==="lesson"){const em=L.items.map(x=>x.em).filter(Boolean);L.sticker=em[Math.floor(Math.random()*em.length)]||"⭐";S.stickers=(S.stickers||[]).concat(L.sticker);}
+  if(L.items[0]?.track==="kids"&&L.kind==="lesson"){const em=L.items.map(x=>x.em).filter(Boolean);L.sticker=em[Math.floor(Math.random()*em.length)]||"⭐";S.stickers=(S.stickers||[]).concat(L.sticker);markToday("lesson");}
   L.done=true;L.xp=xp;L.secs=Math.round((Date.now()-L.started)/1000);addMinutes(Math.min(30,L.secs/60));Store.save();render();SND.play("done");confetti();checkBadges();
 }
 
@@ -360,18 +360,19 @@ async function aiJSON(p,tier){if(!ENV.ai)throw {code:"not_granted"};return ENV.a
 
 /* ================= app state ================= */
 const APP={tab:"learn",track:"family",pop:null,modal:null,busy:null,warm:null,story:null,cards:null,chat:null,confirm:null,check:{}};
-function TABS_FOR(){return isKid()?[["learn","Learn",IC.learn],["practice","Play",IC.cards],["stories","Stories",IC.story],["me","Me",IC.me]]
+function TABS_FOR(){return isKid()?[["learn","Today",IC.sun],["practice","Play",IC.cards],["stories","Read",IC.story],["stickers","Stickers",IC.star]]
   :[["learn","Learn",IC.learn],...(warmAllowed()?[["warm","Warm-up",IC.warm]]:[]),["practice","Practice",IC.practice],["stories","Stories",IC.story],["me","Me",IC.me]];}
 
 let LASTKEY=null,LASTSUB=null;
-function viewKey(){if(CLOUD.avail()&&!CLOUD.user)return "login:"+LG.tab;if(APP.welcome)return "welcome";if(APP.onb)return "onb:"+(APP.onb.edit||"new");if(APP.picker)return "picker";if(L)return L.done?"L:done":"L";if(APP.busy)return "busy";if(APP.warm)return "warm:"+APP.warm.step;if(APP.story)return "story:"+APP.story;if(APP.pals)return "pals:"+APP.pals.scr+(APP.pals.scr==="home"?"":(APP.pals.c||"")+(APP.pals.pl||""));if(APP.book)return "book:"+APP.book.scr+(APP.book.id||"");if(APP.spell)return "spell:"+APP.spell.scr;if(APP.cards)return "cards";if(APP.chat)return "chat";return "tab:"+APP.tab;}
+function viewKey(){if(CLOUD.avail()&&!CLOUD.user)return "login:"+LG.tab;if(APP.welcome)return "welcome";if(APP.onb)return "onb:"+(APP.onb.edit||"new");if(APP.picker)return "picker";if(L)return L.done?"L:done":"L";if(APP.busy)return "busy";if(APP.warm)return "warm:"+APP.warm.step;if(APP.story)return "story:"+APP.story;if(APP.song)return "song";if(APP.hunt)return "hunt";if(APP.pals)return "pals:"+APP.pals.scr+(APP.pals.scr==="home"?"":(APP.pals.c||"")+(APP.pals.pl||""));if(APP.book)return "book:"+APP.book.scr+(APP.book.id||"");if(APP.spell)return "spell:"+APP.spell.scr;if(APP.cards)return "cards";if(APP.chat)return "chat";return "tab:"+APP.tab;}
 function subKey(){if(APP.pals)return "p"+APP.pals.k;if(APP.book)return "b"+APP.book.k+":"+(APP.book.ri||0);if(APP.spell)return "s"+APP.spell.k+":"+(APP.spell.i||0);if(APP.onb)return "o"+APP.onb.step;if(L&&!L.done)return L.cheer?"cheer":"ex"+L.i;if(APP.warm)return "w"+APP.warm.ex+":"+APP.warm.tw+":"+(APP.warm.noPen?1:0);if(APP.cards)return "c"+APP.cards.unit;if(!L&&!APP.busy&&!APP.story&&!APP.chat&&APP.tab==="learn")return "t:"+APP.track;return "";}
 function renderNav(instant){
   const t=$("#tabs"),tabs=TABS_FOR(),sig=tabs.map(x=>x[0]).join();
   if(t.dataset.sig!==sig){t.querySelectorAll("button").forEach(b=>b.remove());t.insertAdjacentHTML("beforeend",tabs.map(([id,l,i])=>`<button data-act="tab" data-v="${id}">${i}<span>${l}</span></button>`).join(""));t.dataset.sig=sig;t.style.setProperty("--n",tabs.length);instant=true;}
-  if(!tabs.some(x=>x[0]===APP.tab))APP.tab="learn";
+  if(!tabs.some(x=>x[0]===APP.tab)&&!(APP.tab==="me"&&isKid()&&parentOK()))APP.tab="learn";
   t.querySelectorAll("button").forEach(b=>{if(b.dataset.v===APP.tab)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
   placePill(t.querySelector(".pill"),t.querySelector("[aria-current]"),instant);
+  t.classList.toggle("nocur",!t.querySelector("[aria-current]"));
   const nf=$("#navfoot");if(nf){const h=emojify(navFoot());if(nf._h!==h){nf.innerHTML=h;nf._h=h;}}
   const rb=document.querySelector(".railbtn");if(rb&&!rb.firstChild)rb.innerHTML=IC.rail;
 }
@@ -382,6 +383,7 @@ function render(){
   document.documentElement.classList.toggle("pk-on",!!APP.picker);
   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>m.content=APP.picker?"#0c3a35":isDark()?"#0b1312":"#eef2ef");
   const gate=CLOUD.avail()&&!CLOUD.user&&!UI.get("guest");
+  if(isKid()&&APP.tab==="me"&&!parentOK())APP.tab="learn";
   if(gate) html=viewLogin();
   else if(APP.welcome) html=viewWelcome();
   else if(APP.onb) html=viewOnb();
@@ -390,17 +392,19 @@ function render(){
   else if(APP.busy) html=`<main class="view"><div class="stack-lg" style="padding-top:20vh;text-align:center"><h2>${esc(APP.busy)}</h2><p class="muted">AI কাজ করছে, ২০ সেকেন্ড থেকে ২ মিনিট লাগতে পারে।</p></div></main>`;
   else if(APP.warm) html=viewWarmRun();
   else if(APP.story) html=viewStory();
+  else if(APP.song) html=viewSong();
+  else if(APP.hunt) html=viewHunt();
   else if(APP.pals) html=viewPals();
   else if(APP.book) html=viewBook();
   else if(APP.spell) html=viewSpell();
   else if(APP.cards) html=viewCards();
   else if(APP.chat) html=viewChat();
-  else html=`<main class="view ${({learn:"dash",me:"wide",practice:"mid",stories:"mid"})[APP.tab]||""}">${topbar()}${saveWarn()}${({learn:viewLearn,warm:viewWarm,practice:viewPractice,stories:viewStories,me:viewMe})[APP.tab]()}</main>`;
+  else html=`<main class="view ${({learn:"dash",me:"wide",practice:"mid",stories:"mid",stickers:"mid"})[APP.tab]||""}">${topbar()}${saveWarn()}${({learn:viewLearn,warm:viewWarm,practice:viewPractice,stories:viewStories,me:viewMe,stickers:kidStickersHTML})[APP.tab]()}</main>`;
   if(APP.modal) html+=APP.modal;
   html=emojify(html);
   const root=$("#root"),key=viewKey(),sub=subKey(),first=LASTKEY===null,prevKey=LASTKEY;
   const nav=document.querySelector("nav.tabs"),navWasHidden=nav.hidden;
-  nav.hidden=!!(L||(APP.pals&&APP.pals.scr!=="home")||(APP.book&&APP.book.scr!=="home")||(APP.spell&&APP.spell.scr!=="home")||APP.warm||APP.welcome||APP.onb||APP.picker||gate);
+  nav.hidden=!!(L||(APP.pals&&APP.pals.scr!=="home")||(APP.book&&APP.book.scr!=="home")||(APP.spell&&APP.spell.scr!=="home")||APP.song||APP.hunt||APP.warm||APP.welcome||APP.onb||APP.picker||gate);
   if(key!==LASTKEY){root.innerHTML=html;placeSeg(true);enterView(root,first);}
   else{const subChanged=sub!==LASTSUB;morph(root,html,subChanged);placeSeg(subChanged&&!sub.startsWith("t:"));if(subChanged)enterSub(root);}
   if(!nav.hidden)renderNav(first||navWasHidden);
@@ -414,7 +418,7 @@ function topbar(){
   const st=streak(), dx=day().xp, g=S.goal, p=Math.min(1,dx/g), P=prof();
   const C=2*Math.PI*9;
   const warmChip=warmAllowed()&&S.warmReq?(warmToday()?`<span class="chip warmchip ok" title="Warm-up done">${IC.check.replace("<svg",'<svg width="13" height="13"')} warm-up</span>`:`<button class="chip warmchip todo" data-act="tab" data-v="warm">Warm-up</button>`):"";
-  return `<div class="topbar"><span class="tb-left"><button class="swbtn" data-act="switchProfile" title="Switch profile" aria-label="Switch profile">${IC.back}</button><button class="avbtn" data-act="tab" data-v="me" title="My profile">${avatarHTML(P)}<span class="avname">${esc(myName())}</span></button></span>
+  return `<div class="topbar"><span class="tb-left"><button class="swbtn" data-act="switchProfile" title="Switch profile" aria-label="Switch profile">${IC.back}</button><button class="avbtn" ${isKid()?`data-act="parentGate" data-then="me" title="For grown-ups"`:`data-act="tab" data-v="me" title="My profile"`}>${avatarHTML(P)}<span class="avname">${esc(myName())}</span></button></span>
    <div class="stats"><button class="icon-btn themebtn" data-act="toggleTheme" aria-label="Dark mode">${isDark()?IC.sun:IC.moon}</button>${warmChip}
    <span class="stat" title="Streak: ${st} দিন"><span class="flame ${(day().lessons+day().practice)>0?"":"off"}">${IC.flame}</span><span class="num">${st}</span></span>
    <span class="stat" id="xpstat" title="আজকের XP"><svg class="ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="var(--well)" stroke-width="3.5"/><circle cx="12" cy="12" r="9" fill="none" stroke="var(--warm)" stroke-width="3.5" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 12 12)" stroke-linecap="round"/></svg><span class="num">${dx}<span class="muted dim">/${g}</span></span></span></div></div>`;
@@ -427,7 +431,7 @@ function viewLearn(){
   const tr=APP.track, ns=nodeStates(tr);
   const offs=[0,44,70,44,0,-44,-70,-44];
   const mt=myTracks();if(!mt.some(t=>t[0]===APP.track)){APP.track=mt[0][0];return viewLearn();}
-  let html=`${hello()}<div class="mob-only">${questCard()}</div>${mt.length>1?`<div class="tracks" style="grid-template-columns:repeat(${mt.length},1fr)"><span class="seg-pill"></span>${mt.map(([id,l,bn])=>`<button class="trackbtn ${id}" data-act="track" data-v="${id}" aria-pressed="${tr===id}"><b>${l}</b></button>`).join("")}</div>`:""}`;
+  let html=`${isKid()?kidTodayHTML():`${hello()}<div class="mob-only">${questCard()}</div>`}${mt.length>1?`<div class="tracks" style="grid-template-columns:repeat(${mt.length},1fr)"><span class="seg-pill"></span>${mt.map(([id,l,bn])=>`<button class="trackbtn ${id}" data-act="track" data-v="${id}" aria-pressed="${tr===id}"><b>${l}</b></button>`).join("")}</div>`:""}`;
   let k=0;
   allUnits().filter(u=>u.track===tr).forEach((u,ui)=>{
     const un=ns.filter(n=>n.u.id===u.id);const doneN=un.filter(n=>n.st==="done").length;
@@ -449,7 +453,7 @@ function viewLearn(){
   });
   if(ENV.claude&&!isKid()) html+=`<div class="card"><h3>নতুন ইউনিট চাও?</h3><p class="small muted">যেকোনো বিষয় লেখো, AI তোমার লেভেল অনুযায়ী ৩টা লেসন আর একটা গল্প বানিয়ে পথে যোগ করবে।</p>${newUnitForm()}</div>`;
   html+=`<div class="mob-only">${leagueCard()}</div>`;
-  return `<div class="maincol">${html}</div><aside class="sidecol">${questCard()}${progressMini()}${leagueCard()}${isKid()?stickerBook():""}</aside>`;
+  return `<div class="maincol">${html}</div><aside class="sidecol">${isKid()?"":questCard()}${progressMini()}${leagueCard()}</aside>`;
 }
 function popHTML(n){
   if(n.st==="lock") return `<b>${IC.lock.replace("<svg",'<svg width="14" height="14" style="vertical-align:-1px"')} Locked</b><p class="small muted">আগের লেসনগুলো শেষ করলে এটা খুলবে।</p>`;
@@ -603,10 +607,7 @@ function viewWarmRun(){
 /* ================= PRACTICE ================= */
 function viewPractice(){
   const due=dueItems(), learned=Object.keys(S.srs).length;
-  if(isKid())return `<h1>Play</h1><p class="muted">ছবির কার্ড দেখো, আওয়াজ শোনো, একসাথে বলো!</p>
-   ${bookCTA()}${palsCTA()}
-   <div class="playgrid">${cardUnits("kids").map(u=>`<button class="playcard ${u.deck?"newdeck":""}" data-act="openCards" data-u="${esc(u.id)}">${u.deck?`<span class="nd-tag">NEW</span>`:""}<span class="pem">${u.lessons[0].items[0][2]}</span><b>${esc(u.title)}</b><span class="tiny bn muted">${esc(u.bn)}</span></button>`).join("")}</div>
-   <div class="card"><div class="row between"><div><span class="eyebrow">রিভিশন</span><h3>${due.length}টা শব্দ আবার দেখো</h3></div><button class="btn" data-act="practiceDue" ${learned?"":"disabled"}>Khelo</button></div></div>`;
+  if(isKid())return kidPlayHTML();
   const cardTrack=myTracks().some(t=>t[0]==="family")?"family":myTracks().some(t=>t[0]==="kids")?"kids":null;
   const scen=SCEN.filter(x=>myTracks().some(t=>t[0]===x.track)&&(PID==="ali"||!["daughter","wife"].includes(x.id)));
   return `${bookCTA()}<div class="pagehero"><div><h1>Practice</h1><p class="muted">রিভিশন, ছবির কার্ড আর কথোপকথন।</p></div>${art("m-speak","phimg")}</div><div class="pgrid2">
@@ -680,6 +681,7 @@ async function chatEnd(){const C=APP.chat;C.busy=true;render();
 
 /* ================= STORIES ================= */
 function viewStories(){
+  if(isKid())return kidReadHTML();
   const units=allUnits();
   const recs=S.recs.slice(-5).reverse();
   return `<div class="pagehero"><div><h1>Stories</h1><p class="muted">${isKid()?"ছোট ছোট গল্প। শোনো আর একসাথে বলো!":"প্রতিটা ইউনিটের শেষে একটা গল্প (~৫ মিনিট)। শোনো (বাক্য হাইলাইট হবে), জোরে পড়ো, রেকর্ড করো।"}</p></div>${art("m-story","phimg")}</div>
@@ -700,10 +702,12 @@ function viewStory(){
   const mk=Object.values(MARKS).filter(m=>m.story===id).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   let si=0;const paras=text.split(/\n+/).map(p=>`<p>${splitSentences(p).map(x=>`<span class="sent" data-act="saySent" data-i="${si++}">${esc(x)}</span>`).join(" ")}</p>`).join("");
   const listen=`<div class="listenbar"><button class="btn story" data-act="sayLong" data-id="${esc(id)}">${IC.speak} ${kid?"গল্প শোনো":"পুরো গল্প শোনো"}</button><button class="btn ghost" data-act="stopSay">Stop</button><span class="tiny muted">যেকোনো বাক্যে চাপলে সেখান থেকে শুরু হবে</span></div>`;
-  if(kid)return `<main class="view"><div class="row between"><button class="icon-btn" data-act="closeStory" aria-label="Back">${IC.back}</button><span class="eyebrow">Story time</span><span></span></div>
+  if(kid){let ki=0;const kparas=text.split(/\n+/).map(p=>`<p>${splitSentences(p).map(x=>`<span class="sent" data-act="saySent" data-i="${ki++}">${x.split(/(\s+)/).map(w=>/\S/.test(w)&&/[A-Za-z]/.test(w)?`<span class="kw" data-act="kidWord" data-w="${esc(w.replace(/[^A-Za-z']/g,""))}">${esc(w)}</span>`:esc(w)).join("")}</span>`).join(" ")}</p>`).join("");
+  return `<main class="view"><div class="row between"><button class="icon-btn" data-act="closeStory" aria-label="Back">${IC.back}</button><span class="eyebrow">A story for ${esc(myName())} ✨</span><span></span></div>
    <h1>${esc(st.title)}</h1><p class="bn muted">${esc(st.bn)}</p>${listen}
-   <div class="card storytext kidstory">${paras}</div>
-   ${sd.read?`<p class="okbox small">শোনা হয়েছে! ⭐</p>`:`<button class="btn story wide xl" data-act="storyRead" data-id="${esc(id)}">শোনা শেষ! (+১০ XP)</button>`}</main>`;
+   <p class="tiny muted bn">যেকোনো শব্দে চাপ দিলে শোনা যাবে 👆</p>
+   <div class="card storytext kidstory">${kparas}</div>
+   ${sd.read?`<p class="okbox small">শোনা হয়েছে! ⭐</p>`:`<button class="btn story wide xl" data-act="storyRead" data-id="${esc(id)}">শোনা শেষ! (+১০ XP)</button>`}</main>`;}
   const part2=retellPrompts(st);
   return `<main class="view"><div class="row between"><button class="icon-btn" data-act="closeStory" aria-label="Back">${IC.back}</button><span class="eyebrow">Story · ${wc} words · ~${mins} min with retell</span><span></span></div>
    <h1>${esc(st.title)}</h1><p class="bn muted">${esc(st.bn)}</p>
@@ -805,7 +809,7 @@ function viewMe(){
     ${APP.confirm?.type==="delprof"?`<div class="warnbox small">নিশ্চিত? এটা আর ফেরানো যাবে না। <button class="btn sm bad" data-act="doDelProfile">হ্যাঁ, মুছে দাও</button> <button class="btn sm ghost" data-act="cancel">বাতিল</button></div>`:`<button class="btn sm ghost" data-act="delProfile">প্রোফাইল মুছো</button>`}</div>`;
   const days=`<div class="card"><span class="eyebrow">গত ১৪ দিন</span><div class="grid14">${last.map(x=>`<i class="${x.c}" title="${x.k}"></i>`).join("")}</div><p class="tiny muted">গাঢ় = লেসন/প্র্যাকটিস করেছ · হালকা = শুধু warm-up</p></div>`;
   const badges=`<div class="card"><div class="row between"><h3>Badges</h3><span class="chip">${(S.badges||[]).length}/${BADGES.length}</span></div>${badgeGrid()}</div>`;
-  return `<h1>আমার অগ্রগতি</h1><div class="cols"><div class="col">${head}${progressReport()}${kid?stickerBook():""}${stats}${badges}</div>
+  return `<h1>${kid?"For grown-ups":"আমার অগ্রগতি"}</h1><div class="cols"><div class="col">${kid?parentCornerHTML():""}${head}${progressReport()}${stats}${badges}</div>
    <div class="col">${acctCard()}${leagueCard()}${days}${settings}${device}${backup}${help}${about}${del}</div></div>`;
 }
 
@@ -904,7 +908,7 @@ const ACT={
  syncNow(){CLOUD.busy=true;render();CLOUD.syncNow().then(()=>{CLOUD.busy=false;render();});},
  toggleTheme(){setTheme(isDark()?"light":"dark");SND.play("toggle");render();},
  toggleRail(){const on=document.documentElement.classList.toggle("rail-mini");UI.set("rail",on?"1":"0");SND.play("toggle");setTimeout(()=>{renderNav(true);placeSeg(true);},360);},
- goSettings(){APP.tab="me";APP.story=APP.cards=APP.chat=null;render();setTimeout(()=>document.getElementById("settings")?.scrollIntoView({behavior:"smooth",block:"start"}),200);},
+ goSettings(){if(isKid()&&!parentOK()){parentGate(()=>ACT.goSettings());return;}APP.tab="me";APP.story=APP.cards=APP.chat=null;render();setTimeout(()=>document.getElementById("settings")?.scrollIntoView({behavior:"smooth",block:"start"}),200);},
  openHelp(){APP.modal=helpModal();render();},
  removePhoto(){const p=prof();delete p.photo;Store.saveProfiles();render();},
  toggleQuests(){APP.qOpen=!qOpen();try{localStorage.setItem("aec4:qopen",APP.qOpen?"1":"0");}catch(e){}render();},
@@ -918,7 +922,7 @@ const ACT={
  closeStory(){APP.story=null;TTS.stop();render();},
  sayLong(el){const st=storyOf(el.dataset.id);const n=document.querySelectorAll(".sent").length;TTS.sayLong(fill(st.text),null,null,i=>{markSent(i);if(i===n-1){day().story=(day().story||0)+1;Store.save();}});},
  stopSay(){TTS.stop();markSent(-1);},
- storyRead(el){const id=el.dataset.id;S.storyDone[id]=Object.assign(S.storyDone[id]||{},{read:today()});addXP(10);day().practice++;day().story=(day().story||0)+1;Store.save();toast("+10 XP! Porer unit khule geche.");render();SND.play("done");confetti();checkBadges();},
+ storyRead(el){const id=el.dataset.id;S.storyDone[id]=Object.assign(S.storyDone[id]||{},{read:today()});markToday("story");addXP(10);day().practice++;day().story=(day().story||0)+1;Store.save();toast("+10 XP! Porer unit khule geche.");render();SND.play("done");confetti();checkBadges();},
  copySend(){const t=$("#sendtxt").textContent;navigator.clipboard?.writeText(t).then(()=>toast("কপি হয়েছে"),()=>toast("লেখাটা সিলেক্ট করে কপি করো"));},
  openMark(el){const m=MARKS[el.dataset.id];APP.modal=`<div class="modal" data-act="closeModal"><div class="card" style="max-height:85vh;overflow:auto">${markHTML(m)}<button class="btn wide" data-act="closeModal">Close</button></div></div>`;render();},
  closeModal(){APP.modal=null;render();},
@@ -941,9 +945,9 @@ const ACT={
  cancel(){APP.confirm=null;render();},
  obSave(){S.names.d1=$("#ob-d1").value.trim();S.names.d2=$("#ob-d2").value.trim();S.onboarded=true;APP.modal=null;Store.save();render();}
 };
-Object.assign(ACT,SPELL_ACT,LOGIN_ACT,PICK_ACT,BOOK_ACT,PALS_ACT);
+Object.assign(ACT,SPELL_ACT,LOGIN_ACT,PICK_ACT,BOOK_ACT,PALS_ACT,KIDS_ACT);
 function confirmQuit(){return true;}
-function markSent(i){document.querySelectorAll(".sent.cur").forEach(x=>x.classList.remove("cur"));if(i>=0){const el=document.querySelectorAll(".sent")[i];if(el){el.classList.add("cur");const r=el.getBoundingClientRect();if(r.top<80||r.bottom>innerHeight-120)el.scrollIntoView({block:"center",behavior:"smooth"});}}}
+function markSent(i){if(typeof kidFollow==="function")kidFollow(i);document.querySelectorAll(".sent.cur").forEach(x=>x.classList.remove("cur"));if(i>=0){const el=document.querySelectorAll(".sent")[i];if(el){el.classList.add("cur");const r=el.getBoundingClientRect();if(r.top<80||r.bottom>innerHeight-120)el.scrollIntoView({block:"center",behavior:"smooth"});}}}
 async function switchProfile(id){
   TTS.stop();HEAR.stop();if(PID)await Store.flush();PID=id;await Store.saveProfiles();await Store.load();
   APP.picker=false;APP.tab="learn";APP.track=myTracks()[0]?.[0]||"everyday";APP.story=APP.cards=APP.chat=APP.warm=APP.spell=APP.book=APP.pals=null;L=null;LASTKEY=null;render();window.scrollTo(0,0);

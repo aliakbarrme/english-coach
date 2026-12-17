@@ -174,6 +174,12 @@ function viewRead(A,P){
    <div class="rd-eqbar" style="--c:${L.u.col}">${e.eq?`<span class="rd-eqt on ${Q.part==="on"?"lit":""}">${esc(e.on)}</span><i>+</i><span class="rd-eqt rm ${Q.part==="rm"?"lit":""}">${esc(e.rm)}</span><i>=</i>`:""}<span class="rd-eqw ${Q.part==="w"?"lit":""}"><b>${rdWordHTML(cw,rdLessonOf(cw)||L)}</b>${cw.p?`<em>${cw.p}</em>`:""}</span></div>
    <div class="rd-list" style="--c:${L.u.col}">${ws.map((x,i)=>`<button class="rd-w ${Q.heard.includes(i)?"heard":""} ${(Q.cw||0)===i&&Q.part?"hl":""}" data-act="rdSayW" data-i="${i}"><span class="rd-wp">${x.p||""}</span><b>${rdWordHTML(x,rdLesson(Q.k).rev?RD_L.find(l=>l.words.includes(x)):L)}</b></button>`).join("")}</div>
    <div class="row center lp-ctl"><button class="btn bk-candy" data-act="rdReadAll">🔊 Read all</button><button class="btn good" data-act="rdNext" ${Q.heard.length>=ws.length||Q.all?"":"disabled"}>Next ➜</button></div></main>`;}
+ if(step==="say"){const x=Q.bw[Math.min(Q.i,Q.bw.length-1)],res=Q.sres||"";
+  return `<main class="view palsview lp-run rd-l">${top}<p class="rd-cap">Your turn! Read it out loud <small class="bn">মাইকে চাপো, তারপর জোরে পড়ো</small></p>
+   <div class="rd-say ${res}"><span class="rd-rpic">${x.p||"⭐"}</span><b>${rdWordHTML(x,L)}</b></div>
+   <button class="rd-mic ${Q.listen?"on":""}" data-act="rdMic" aria-label="Tap and read">${IC.mic}</button>
+   <p class="rd-heard">${Q.listen?"Listening… 👂":res==="ok"?"⭐ Great reading!":res==="miss"?(Q.heardTxt?`I heard “${esc(Q.heardTxt)}”. Try again!`:"Try again!"):`<span class="bn">শব্দটা দেখে নিজে পড়ো</span>`}</p>
+   <div class="row center lp-ctl"><button class="btn ghost" data-act="rdSayX2">🔊 Listen</button>${res==="ok"||(Q.stries||0)>=2?`<button class="btn good" data-act="rdSayNext">${Q.i+1<Q.bw.length?"Next word ➜":"Next ➜"}</button>`:`<button class="linkbtn" data-act="rdSayNext">Skip</button>`}</div></main>`;}
  if(step==="play"){const r=Q.rounds[Math.min(Q.i,Q.rounds.length-1)];
   if(r.t==="pick")return `<main class="view palsview lp-run rd-l">${top}<p class="rd-cap">Read it. Which picture? <small class="bn">পড়ো, তারপর ঠিক ছবি বাছো</small></p>${rdPickHTML(r,Q)}</main>`;
   return `<main class="view palsview lp-run rd-l">${top}<p class="rd-cap">Build the word! <small class="bn">শোনো, তারপর ফাঁকা ঘর পূরণ করো</small></p>
@@ -202,7 +208,8 @@ function rdPickHTML(r,Q){return `<div class="rd-word big"><b>${esc(r.x.w)}</b>${
  <div class="rd-pics">${r.opts.map(o=>`<button class="rd-pic ${Q.miss===o.w?"miss":""} ${Q.got&&o.w===r.x.w?"ok":""}" data-act="rdPick" data-w="${esc(o.w)}"><span>${o.p}</span></button>`).join("")}</div>`;}
 /* ---------- actions ---------- */
 function rdStart(L){const R=RDST(),due=rdDue().filter(x=>!L.words.find(y=>y.w===x.w));
- const steps=L.rev?["mix","read","alien","sent","done"]:[...(due.length>=2&&!L.rev?["warm"]:[]),"meet","blend","read","play","sent","done"];
+ const say=typeof HEAR!=="undefined"&&HEAR.avail()&&!(typeof S!=="undefined"&&S.kid&&S.kid.noMic);
+ const steps=L.rev?["mix","read","alien","sent","done"]:[...(due.length>=2&&!L.rev?["warm"]:[]),"meet","blend","read",...(say?["say"]:[]),"play","sent","done"];
  const Q={k:L.key,steps,s:0,i:0,ok:0,tries:0,heard:[],lit:[],miss:null,got:false,blended:false};
  if(steps[0]==="warm")Q.rounds=rdMakeReview(due,3);
  Q.bw=L.words.slice().sort((a,b)=>(rdPic(b)?1:0)-(rdPic(a)?1:0)).slice(0,L.rev?0:3);
@@ -215,7 +222,8 @@ function rdEnter(){const A=APP.pals,Q=A.q,L=rdLesson(Q.k),st=Q.steps[Q.s];if(st=
  if(st==="play")Q.rounds=Q.play;
  if(st==="mix")Q.rounds=rdMakeReview(rdUnitWords(L),5);
  A.k=Date.now();render();window.scrollTo(0,0);
- const say={warm:RD_SAY.review,mix:RD_SAY.pick,meet:L.dg?RD_SAY.dg:RD_SAY.meet,blend:RD_SAY.blend,read:RD_SAY.read,alien:RD_SAY.alien,sent:RD_SAY.sent}[st];
+ if(st==="say"){Q.sres="";Q.stries=0;Q.heardTxt="";Q.listen=false;}
+ const say={warm:RD_SAY.review,mix:RD_SAY.pick,meet:L.dg?RD_SAY.dg:RD_SAY.meet,blend:RD_SAY.blend,read:RD_SAY.read,alien:RD_SAY.alien,sent:RD_SAY.sent,say:typeof TIA!=="undefined"?TIA.readTurn:""}[st];
  if(st==="play"){setTimeout(()=>rdRoundSay(),300);return;}
  if(say)setTimeout(()=>{if(APP.pals?.q===Q){if(st==="meet")lpPlay([say,...rdMeetList(L)]);else lpSay(say);}},300);}
 const rdMeetParts=L=>L.dg?[{g:L.dg}]:L.chunk?[{g:L.rime,chunk:1}]:rdSplit(L.rime).map(p=>Object.assign(p,{rime:1}));
@@ -229,7 +237,7 @@ function rdAfterRound(ok){const A=APP.pals,Q=A.q;if(ok)Q.ok++;Q.tries++;
 function rdStep(){const A=APP.pals,Q=A.q,L=rdLesson(Q.k);Q.s++;
  if(Q.steps[Q.s]==="done"){const n=Q.playN||1,okN=Q.playOk||0;let s=L.rev?(Q.alOk>=5&&Q.mixOk>=4?3:Q.alOk>=4&&Q.mixOk>=3?2:1):(okN>=4?3:okN>=3?2:1);
   Q.stars=s;const R=RDST();R.l[L.key]=Math.max(R.l[L.key]||0,s);if(!L.rev)L.words.forEach(x=>{if(rdPic(x)&&!R.w[x.w])R.w[x.w]={b:0,d:rdDay()+1};});
-  addXP(s*2);Store.save();SND.play(s>=2?"done":"ok");if(s>=2)confetti(80);setTimeout(()=>APP.pals?.q===Q&&lpPlay(s>=2?[RD_SAY.done]:[RD_SAY.again]),400);}
+  addXP(s*2);if(typeof markToday==="function")markToday("read");Store.save();SND.play(s>=2?"done":"ok");if(s>=2)confetti(80);setTimeout(()=>APP.pals?.q===Q&&lpPlay(s>=2?[RD_SAY.done]:[RD_SAY.again]),400);}
  rdEnter();}
 /* ---------- fly the plane: drag it under the letters; each letter's sound plays as the plane reaches it,
    and at the star the word is said with its picture (the same sounds as tapping the tiles) ---------- */
@@ -280,6 +288,15 @@ const RD_ACT={
   ws.forEach((x,i)=>{const e=rdEq(x,L);e.list.forEach((s,j)=>{all.push(s);map.push([i,rdPartAt(e,j)]);});});
   TTS.play(all,1,j=>{if(APP.pals?.q!==Q)return;if(j<0){Q.part="";render();return;}const [i,p]=map[j];Q.cw=i;Q.part=p;if(!Q.heard.includes(i))Q.heard.push(i);render();});},
  rdSayX(){const Q=APP.pals.q,r=Q.rounds[Math.min(Q.i,Q.rounds.length-1)];lpSay(r.x.w);},
+ rdSayX2(){const Q=APP.pals.q;HEAR.stop();Q.listen=false;lpSay(Q.bw[Math.min(Q.i,Q.bw.length-1)].w);render();},
+ rdMic(){const A=APP.pals,Q=A.q,x=Q.bw[Math.min(Q.i,Q.bw.length-1)];if(Q.listen){HEAR.stop();Q.listen=false;render();return;}
+  TTS.stop();Q.listen=true;Q.sres="";render();
+  const want=norm(x.w).replace(/\s+/g,""),okText=t=>{const hw=norm(t||"").split(" ").filter(Boolean);return hw.some(h=>h===want||h===want+"s"||h===want+"es");};
+  let done=false;const fin=(t)=>{if(done)return;done=true;HEAR.stop();if(APP.pals?.q!==Q)return;Q.listen=false;Q.heardTxt=t||"";
+   if(okText(t)){Q.sres="ok";Q.sayOk=(Q.sayOk||0)+1;SND.play("ok");render();confetti(30);lpSay(typeof TIA!=="undefined"?TIA.readGood:"Great!");}
+   else{Q.sres="miss";Q.stries=(Q.stries||0)+1;SND.play("no");render();lpPlay([typeof TIA!=="undefined"?TIA.readAlmost:"Try again!",x.w]);}};
+  HEAR.start(x.w,{onInterim:b=>{if(okText(b.text))fin(b.text);},onDone:(err,b)=>fin(b&&b.text)});},
+ rdSayNext(){const A=APP.pals,Q=A.q;HEAR.stop();Q.listen=false;if(Q.i+1<Q.bw.length){Q.i++;Q.sres="";Q.stries=0;Q.heardTxt="";A.k=Date.now();render();}else rdStep();},
  rdPick(el){const A=APP.pals,Q=A.q,r=Q.rounds[Q.i];if(!r||Q.got)return;const w=el.dataset.w,first=Q.miss===null;
   if(w===r.x.w){Q.got=true;SND.play("ok");render();lpSay(r.x.w);const st=A.scr==="rdl"?Q.steps[Q.s]:"rdv";
    if(st==="play"){Q.playN=(Q.playN||0)+1;if(first)Q.playOk=(Q.playOk||0)+1;}if(st==="mix"&&first)Q.mixOk=(Q.mixOk||0)+1;

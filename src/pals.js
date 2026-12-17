@@ -85,6 +85,16 @@ const LP_FLOW=[["Meet","👋"],["Trace","✏️"],["Write","✍️"],["Play","�
 const lpFlow=i=>`<div class="lp-flow" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${i}">${LP_FLOW.map(([t,ic],k)=>`${k?`<span class="lp-flk ${k<=i?"on":""}"></span>`:""}<span class="lp-fl ${k<i?"on":k===i?"cur":""}"><i>${k<i?"✓":ic}</i><b>${t}</b></span>`).join("")}</div>`;
 const lpDots=(n,i)=>`<span class="lp-step">${Array.from({length:n},(_,k)=>`<i class="${k<i?"on":k===i?"cur":""}"></i>`).join("")}</span>`;
 const lpMuBtn=()=>`<button class="lp-round mu ${LPST().mu===false?"off":""}" data-act="palsMusic" aria-label="Music">🎵</button>`;
+/* the Letter Friends sticker shelves, shared with the kids' Stickers tab */
+function lpStickerSections(){const P=LPST();
+ return `<h3 class="lp-h3">Letter friends <span class="tiny muted bn">Trace করলে স্টিকার, লিখলে ✍️</span></h3>
+   <div class="lp-stk">${LP_LETTERS.map(x=>P.l[x]?`<div class="lp-st on" style="--c:${lpCol(x)}">${lpChar(x)}${P.w[x]?`<i>✍️</i>`:""}</div>`:`<div class="lp-st"><b>${x.toUpperCase()}</b></div>`).join("")}</div>
+   <h3 class="lp-h3">Word Town</h3>
+   <div class="lp-stk town">${LP_TOWN.map(t=>`<div class="lp-st ${P.t[t.id]?"on":""}" style="--a:${t.bg[0]};--b:${t.bg[1]}"><span>${t.ic}</span><small>${esc(t.n)}</small></div>`).join("")}</div>
+   ${typeof RD_UNITS!=="undefined"?`<h3 class="lp-h3">Reading <span class="tiny muted bn">একটা ইউনিট শেষ হলে স্টিকার</span></h3>
+   <div class="lp-stk town">${RD_UNITS.map(u=>`<div class="lp-st ${rdUnitDone(u)?"on":""}" style="--a:#fff;--b:${u.col}55"><span>📖</span><small>${esc(u.name)}</small></div>`).join("")}</div>`:""}
+   <h3 class="lp-h3">Games</h3>
+   <div class="lp-stk town"><div class="lp-st ${P.g.pop?"on":""}"><span>🫧</span><small>Bubble popper</small></div></div>`;}
 function lpStickerCount(){const P=LPST();return LP_LETTERS.filter(c=>P.l[c]).length+LP_LETTERS.filter(c=>P.w[c]).length+LP_TOWN.filter(t=>P.t[t.id]).length+(P.g.pop?1:0)+(typeof rdUnitStickers==="function"?rdUnitStickers():0);}
 function viewPals(){
  const A=APP.pals,P=LPST();LP_LIP.start();
@@ -117,7 +127,7 @@ function viewPals(){
    <div class="lp-meet"><div class="lp-meetcol"><span class="lp-bubble">Hi! I am <b style="color:${lpCol(c)}">${U}</b>.</span><button class="lp-meetchar" data-act="palsHello" aria-label="Say hello">${lpChar(c,"",true)}</button></div>
     <button class="lp-card" data-act="palsWord"><span class="lp-cpic">${a[2]}</span><span class="lp-cw"><i>${esc(a[1][0])}</i>${esc(a[1].slice(1))}</span></button></div>
    <p class="lp-hint bn">অক্ষর বা ছবিতে চাপলে শোনা যায় 🔊</p>
-   <button class="btn good wide lp-go" data-act="palsTrace">✏️ Let's trace!</button></main>`;
+   <button class="btn good wide lp-go" data-act="palsTrace">✏️ Let's trace!</button><button class="linkbtn lp-sing" data-act="songFor" data-c="${c}">🎵 Sing ${U}</button></main>`;
  if(A.scr==="trace"){const si=A.si||0,cur=strokes[si],m=cur.match(/M\s*([\d.]+)\s+([\d.]+)/),col=LP_STROKE_COL[si%LP_STROKE_COL.length];
   return `<main class="view palsview lp-run">${lpTop("palsMeet","Trace "+U,lpDots(strokes.length,si))}${lpFlow(1)}
    <div class="lp-guiderow"><span class="lp-minichar">${lpChar(c,"",true)}</span><span class="lp-bubble left">${si===0?"Start at the dot. ":""}<b>${lpDir(c,si)}</b><small class="bn">গোল বিন্দু থেকে দাগ ধরে আঙুল টানো 👆</small></span></div>
@@ -145,7 +155,7 @@ function viewPals(){
    <div class="lp-won big"><h1 class="lp-wtitle">Super writer! ✍️</h1><div class="lp-wonrow"><div class="lp-wonchar">${lpChar(c,"yum",true)}</div><div class="lp-written"><svg viewBox="-6 -4 112 128">${(A.ink||[]).map((s,k)=>`<path d="${lpInkD(s)}" class="lp-ink" stroke="${LP_STROKE_COL[k%LP_STROKE_COL.length]}"/>`).join("")}</svg></div></div><p class="lp-bigstars">⭐⭐⭐</p></div>
    <button class="btn good wide lp-next" data-act="palsFeed">Next: 🍎 Feed me ➜</button><button class="linkbtn" data-act="palsWrite">↺ আবার লেখো</button></main>`;
  if(A.scr==="feed"){const F=A.f,done=F.round>=F.rounds.length,r=F.rounds[Math.min(F.round,F.rounds.length-1)];
-  if(done){const nx=LP_LETTERS[(LP_LETTERS.indexOf(c)+1)%26];return `<main class="view palsview lp-run">${lpTop("palsHome","🏆 "+U+" finished!")}${lpFlow(5)}
+  if(done){const nx=LP_LETTERS[(LP_LETTERS.indexOf(c)+1)%26];if(typeof markToday==="function")markToday("letter");return `<main class="view palsview lp-run">${lpTop("palsHome","🏆 "+U+" finished!")}${lpFlow(5)}
    <div class="lp-won big"><h1 class="lp-wtitle">You finished ${U}! 🎉</h1><div class="lp-wonrow"><div class="lp-wonchar">${lpChar(c,"yum",true)}</div><span class="lp-wonpic">${a[2]}</span></div>
     <p class="lp-bigstars">⭐⭐⭐</p><p class="bn">দেখা, লেখা আর খেলা: সব শেষ! নতুন স্টিকার পেয়েছ 🌟</p></div>
    <button class="btn good wide lp-next" data-act="palsGo" data-c="${nx}">Next letter: ${nx.toUpperCase()} ➜</button><button class="linkbtn" data-act="palsHome">সব অক্ষর</button></main>`;}
@@ -173,15 +183,7 @@ function viewPals(){
    <div class="lp-won"><h1 class="lp-wtitle">Bubble popper! 🫧</h1><div class="lp-sticker big g-pop"><span>🫧</span><b>🏅 ${P.g.pop||1}</b></div><p class="bn">দারুণ খেলেছ! 🎉</p></div>
    <button class="btn good wide" data-act="palsPop">আবার খেলো</button><button class="linkbtn" data-act="palsHome">Letter Friends</button></main>`;
  if(A.scr==="stickers"){const n=lpStickerCount();
-  return `<main class="view palsview lp-run lp-wide">${lpTop("palsHome","🌟 Stickers",`<span class="lp-stars">🌟 <b>${n}</b></span>`)}
-   <h3 class="lp-h3">Letter friends <span class="tiny muted bn">Trace করলে স্টিকার, লিখলে ✍️</span></h3>
-   <div class="lp-stk">${LP_LETTERS.map(x=>P.l[x]?`<div class="lp-st on" style="--c:${lpCol(x)}">${lpChar(x)}${P.w[x]?`<i>✍️</i>`:""}</div>`:`<div class="lp-st"><b>${x.toUpperCase()}</b></div>`).join("")}</div>
-   <h3 class="lp-h3">Word Town</h3>
-   <div class="lp-stk town">${LP_TOWN.map(t=>`<div class="lp-st ${P.t[t.id]?"on":""}" style="--a:${t.bg[0]};--b:${t.bg[1]}"><span>${t.ic}</span><small>${esc(t.n)}</small></div>`).join("")}</div>
-   ${typeof RD_UNITS!=="undefined"?`<h3 class="lp-h3">Reading <span class="tiny muted bn">একটা ইউনিট শেষ হলে স্টিকার</span></h3>
-   <div class="lp-stk town">${RD_UNITS.map(u=>`<div class="lp-st ${rdUnitDone(u)?"on":""}" style="--a:#fff;--b:${u.col}55"><span>📖</span><small>${esc(u.name)}</small></div>`).join("")}</div>`:""}
-   <h3 class="lp-h3">Games</h3>
-   <div class="lp-stk town"><div class="lp-st ${P.g.pop?"on":""}"><span>🫧</span><small>Bubble popper</small></div></div></main>`;}
+  return `<main class="view palsview lp-run lp-wide">${lpTop("palsHome","🌟 Stickers",`<span class="lp-stars">🌟 <b>${n}</b></span>`)}${lpStickerSections()}</main>`;}
  if(A.scr&&A.scr.startsWith("rd")&&typeof viewRead==="function")return viewRead(A,P);
  return "";
 }
